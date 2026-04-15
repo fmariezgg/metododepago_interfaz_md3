@@ -35,16 +35,30 @@ import kotlinx.coroutines.launch
 import ni.edu.uam.metododepago_interfaz_md3.ui.theme.Metododepago_interfaz_md3Theme
 import java.util.Calendar
 
-// Modelo de datos con saldo
+/**
+ * Modelo de datos que representa un método de pago.
+ *
+ * @property id Identificador único del método de pago.
+ * @property name Nombre descriptivo (ej. Visa, Efectivo).
+ * @property details Detalles adicionales (ej. terminación de tarjeta, descripción).
+ * @property icon Icono representativo del método.
+ * @property balance Saldo disponible para el método. Si es nulo, se considera sin límite (ej. Efectivo).
+ */
 data class PaymentMethod(
     val id: Int,
     val name: String,
     val details: String,
     val icon: ImageVector,
-    var balance: Int? = null // null para Efectivo
+    var balance: Int? = null
 )
 
+/**
+ * Actividad principal que hospeda la pantalla de selección de métodos de pago.
+ */
 class MainActivity : ComponentActivity() {
+    /**
+     * Punto de entrada de la actividad. Configura el contenido de la UI usando Compose.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -56,6 +70,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/**
+ * Pantalla principal para la selección y gestión de métodos de pago.
+ * Maneja el estado de los métodos, validaciones de saldo, y el formulario de nuevas tarjetas.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaymentSelectionScreen() {
@@ -79,10 +97,10 @@ fun PaymentSelectionScreen() {
     var showSuccessMessage by remember { mutableStateOf<String?>(null) }
     var showNewCardForm by remember { mutableStateOf(false) }
     
-    // Estado para eliminación
+    // Estado para eliminación de tarjetas
     var cardToDelete by remember { mutableStateOf<PaymentMethod?>(null) }
 
-    // Estados del Formulario
+    // Estados del Formulario de Nueva Tarjeta
     var cardName by remember { mutableStateOf("") }
     var cardNumber by remember { mutableStateOf("") }
     var expiryDate by remember { mutableStateOf("") }
@@ -117,7 +135,7 @@ fun PaymentSelectionScreen() {
 
     val scrollState = rememberScrollState()
 
-    // Diálogo de confirmación para eliminar
+    // Diálogo de confirmación para eliminar una tarjeta manual
     if (cardToDelete != null) {
         AlertDialog(
             onDismissRequest = { cardToDelete = null },
@@ -167,7 +185,7 @@ fun PaymentSelectionScreen() {
                 .imePadding(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Contador visual
+            // Contador visual de tarjetas guardadas
             Text(
                 text = "Tarjetas guardadas: ${manualCardsCount + 2}/5", // Visa + Mastercard + Manuales
                 style = MaterialTheme.typography.labelMedium,
@@ -175,7 +193,7 @@ fun PaymentSelectionScreen() {
                 modifier = Modifier.align(Alignment.End)
             )
 
-            // CAMPO DE MONTO
+            // Campo de entrada para el monto del viaje
             OutlinedTextField(
                 value = amountText,
                 onValueChange = { if (it.length <= 5 && it.all { c -> c.isDigit() }) {
@@ -194,7 +212,7 @@ fun PaymentSelectionScreen() {
 
             Text("Métodos de Pago", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
 
-            // LazyColumn para métodos
+            // Lista de métodos de pago disponibles
             LazyColumn(
                 modifier = Modifier.heightIn(max = 500.dp), 
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -222,7 +240,7 @@ fun PaymentSelectionScreen() {
                 }
             }
 
-            // OPCIÓN NUEVA TARJETA
+            // Opción para desplegar el formulario de nueva tarjeta
             if (canAddMoreCards) {
                 OutlinedCard(
                     onClick = { 
@@ -250,7 +268,7 @@ fun PaymentSelectionScreen() {
                 )
             }
 
-            // FORMULARIO DE TARJETA (Botón siempre visible dentro)
+            // Formulario para ingresar una nueva tarjeta
             AnimatedVisibility(visible = showNewCardForm, enter = expandVertically(), exit = shrinkVertically()) {
                 NewCardForm(
                     name = cardName,
@@ -286,13 +304,14 @@ fun PaymentSelectionScreen() {
                 }
             }
 
-            // MENSAJE DE ÉXITO O ERROR
+            // Muestra mensaje de éxito o confirmación tras el pago
             AnimatedVisibility(visible = showSuccessMessage != null) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth()) {
                     Text(showSuccessMessage ?: "", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
             }
 
+            // Botón principal para realizar la acción de pago
             Button(
                 onClick = {
                     val currentMethod = paymentMethods.find { it.id == selectedMethodId }
@@ -333,6 +352,17 @@ fun PaymentSelectionScreen() {
     }
 }
 
+/**
+ * Representa un elemento individual en la lista de métodos de pago.
+ *
+ * @param method Objeto [PaymentMethod] con los datos del método.
+ * @param isSelected Indica si el método está actualmente seleccionado para el pago.
+ * @param isFavorite Indica si el método está marcado como favorito.
+ * @param isManual Indica si es una tarjeta agregada por el usuario (permite eliminación).
+ * @param onSelect Callback invocado al tocar el elemento.
+ * @param onFavoriteToggle Callback invocado al tocar el icono de favorito.
+ * @param onDelete Callback invocado al tocar el icono de eliminar (solo para manuales).
+ */
 @Composable
 fun PaymentMethodItem(
     method: PaymentMethod,
@@ -389,6 +419,24 @@ fun PaymentMethodItem(
     }
 }
 
+/**
+ * Formulario para capturar los datos de una nueva tarjeta.
+ *
+ * @param name Nombre del titular.
+ * @param onName Callback para actualizar el nombre.
+ * @param isNameValid Estado de validación del nombre.
+ * @param number Número de la tarjeta (formateado).
+ * @param onNumber Callback para actualizar el número.
+ * @param cardNumberError Mensaje de error de validación del número (si existe).
+ * @param expiry Fecha de expiración (MM/AA).
+ * @param onExpiry Callback para actualizar la fecha.
+ * @param isExpiryValid Estado de validación de la fecha.
+ * @param cvv Código de seguridad.
+ * @param onCvv Callback para actualizar el CVV.
+ * @param isCvvValid Estado de validación del CVV.
+ * @param isFormValid Indica si todos los campos son válidos para permitir el guardado.
+ * @param onSave Callback para guardar la tarjeta.
+ */
 @Composable
 fun NewCardForm(
     name: String, onName: (String) -> Unit, isNameValid: Boolean,
@@ -430,7 +478,7 @@ fun NewCardForm(
             
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    value = expiry, onValueChange = { if (it.length <= 4) onExpiry(it) },
+                    value = expiry, onValueChange = onExpiry,
                     label = { Text("MM/AA") }, 
                     visualTransformation = ExpiryDateTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -445,7 +493,7 @@ fun NewCardForm(
                 )
                 
                 OutlinedTextField(
-                    value = cvv, onValueChange = { if (it.length <= 4) onCvv(it) },
+                    value = cvv, onValueChange = onCvv,
                     label = { Text("CVV") },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -468,14 +516,22 @@ fun NewCardForm(
     }
 }
 
-// --- UTILIDADES ---
-
+/**
+ * Formatea un número de tarjeta añadiendo un espacio cada 4 dígitos.
+ *
+ * @param input Cadena de dígitos a formatear.
+ * @return Cadena formateada (ej. "1234 5678").
+ */
 fun formatCardNumber(input: String): String {
     val clean = input.replace(" ", "").take(16)
     val chunks = clean.chunked(4)
     return chunks.joinToString(" ")
 }
 
+/**
+ * Implementación de [VisualTransformation] para añadir automáticamente una barra "/"
+ * en campos de fecha con formato MM/AA.
+ */
 class ExpiryDateTransformation : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         var out = ""
@@ -492,6 +548,9 @@ class ExpiryDateTransformation : VisualTransformation {
     }
 }
 
+/**
+ * Previsualización de la pantalla en modo claro.
+ */
 @Preview(showBackground = true)
 @Composable
 fun LightPreview() {

@@ -1,0 +1,35 @@
+# Archivos de IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Kotlin
+.kotlin/
+*.kotlin_build
+
+# Gradle
+.gradle/
+build/
+*/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android Studio
+captures/
+.externalNativeBuild/
+*.apk
+*.ap_
+*.aab
+local.properties
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Archivos generados
+*.class
+*.lock
